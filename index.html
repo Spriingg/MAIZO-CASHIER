@@ -29,6 +29,7 @@
   nav::-webkit-scrollbar { display:none; }
   nav button { border:0; background:transparent; color:var(--cream); padding:8px 12px; border-radius:999px; font-weight:700; font-size:14px; white-space:nowrap; }
   nav button.on { background:var(--cream); color:var(--red); }
+  nav .cnt { display:inline-block; min-width:20px; padding:1px 5px; margin-left:4px; border-radius:999px; background:var(--yellow); color:var(--ink); font-size:12px; text-align:center; }
   .pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--ink); color:var(--cream); white-space:nowrap; }
   .pill.open { background:var(--green); }
 
@@ -119,8 +120,8 @@
     :root { --hdr:96px; }
     header { flex-wrap:wrap; align-content:center; row-gap:6px; padding-top:calc(6px + env(safe-area-inset-top)); }
     header .pill { margin-left:auto; }
-    nav { width:100%; margin:0; display:grid; grid-template-columns:repeat(4, 1fr); background:var(--red-d); border-radius:999px; padding:3px; }
-    nav button { padding:7px 4px; }
+    nav { width:100%; margin:0; display:grid; grid-template-columns:repeat(5, auto); background:var(--red-d); border-radius:999px; padding:3px; }
+    nav button { padding:7px 4px; font-size:13px; }
     .opt { min-height:120px; }
     .cats { grid-template-columns:repeat(3, 1fr); }
     .cats button { flex-direction:row; justify-content:center; gap:6px; }
@@ -184,13 +185,31 @@
   .chips { display:flex; gap:6px; flex-wrap:wrap; }
   .chip { padding:6px 12px; border-radius:999px; color:#fff; font-weight:700; font-size:13px; }
 
+  /* ---------- Antrean ---------- */
+  .queue { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; align-items:start; }
+  .ticket { background:var(--white); border:2px solid var(--ink); border-radius:20px; padding:14px; box-shadow:0 5px 0 var(--ink); }
+  .ticket.next { background:#ffe9b0; }
+  .ticket header { all:unset; display:flex; justify-content:space-between; align-items:center; }
+  .ticket .no { font-family:var(--display); font-size:40px; line-height:1; color:var(--red); }
+  .ticket ul { list-style:none; margin:10px 0 14px; padding:0; }
+  .ticket li { display:flex; gap:10px; padding:7px 0; border-top:2px dashed var(--cream-d); font-size:17px; font-weight:700; }
+  .ticket li b { color:var(--red); min-width:30px; }
+  .ticket li small { display:block; font-weight:600; color:#7a6a55; }
+  details summary { cursor:pointer; font-weight:800; padding:12px 0; margin-top:14px; }
+
   /* ---------- Success dialog ---------- */
   dialog { border:3px solid var(--ink); border-radius:24px; padding:24px; text-align:center; background:var(--white); width:min(90vw, 360px); box-shadow:0 8px 0 var(--ink); }
   dialog::backdrop { background:rgba(30,26,23,.6); }
   dialog .ok { font-size:56px; }
   dialog h3 { font-family:var(--display); font-weight:400; font-size:28px; margin:4px 0; color:var(--green); }
+  dialog .no { font-family:var(--display); font-size:30px; background:var(--yellow); border:2px solid var(--ink); border-radius:14px; padding:6px; margin:10px 0; }
   dialog .kemb { font-family:var(--display); font-size:44px; margin:8px 0 16px; }
   dialog .btn { width:100%; }
+  @media (max-height:500px) and (orientation:landscape) {
+    dialog { width:min(90vw, 480px); padding:14px; }
+    dialog .ok { display:none; }
+    dialog .kemb { font-size:34px; margin:4px 0 10px; }
+  }
 </style>
 </head>
 <body>
@@ -199,6 +218,7 @@
   <span class="pill" id="status"></span>
   <nav>
     <button data-tab="kasir" class="on">Kasir</button>
+    <button data-tab="antrean">Antrean<span class="cnt hidden" id="queueCnt"></span></button>
     <button data-tab="harian">Hari Ini</button>
     <button data-tab="mingguan">Recap</button>
     <button data-tab="data">Data</button>
@@ -247,6 +267,9 @@
     </button>
   </section>
 
+  <!-- ANTREAN -->
+  <section id="antrean" class="hidden"></section>
+
   <!-- HARIAN -->
   <section id="harian" class="hidden">
     <div id="dayReport"></div>
@@ -282,6 +305,7 @@
 <dialog id="done">
   <div class="ok">✅</div>
   <h3>LUNAS!</h3>
+  <div class="no" id="doneNo"></div>
   <div id="doneMsg"></div>
   <div class="kemb" id="doneAmt"></div>
   <button class="btn go" onclick="$('done').close()">PESANAN BARU</button>
@@ -434,12 +458,15 @@ function pay() {
   const { total, discount, debs } = hitung(cart, voucher);
   const cash = method === 'cash' ? +$('cash').value : total;
   if (!cart.length || cash < total) return;
+  const no = Math.max(0, ...state.current.txns.map(t => t.no || 0)) + 1; // mulai dari 1 lagi tiap hari
   state.current.txns.push({
+    no, done: false,
     time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     items: cart, total, method, cash, change: cash - total,
     discount, debs, voucher: discount ? VOUCHERS[voucher].label : '',
   });
   save();
+  $('doneNo').textContent = `ANTREAN ${no}`;
   $('doneMsg').textContent = method === 'cash' ? `Total ${rp(total)} · Diterima ${rp(cash)}` : `${rp(total)} via QRIS`;
   $('doneAmt').textContent = method === 'cash' ? `Kembalian ${rp(cash - total)}` : 'Tanpa kembalian';
   if (discount) $('doneMsg').textContent += ` · Hemat ${rp(discount)}`;
@@ -457,7 +484,8 @@ function openShop() {
   save(); renderAll(); renderCart();
 }
 function closeShop() {
-  if (!confirm('Tutup toko & simpan penjualan hari ini?')) return;
+  const n = waiting().length;
+  if (!confirm((n ? `Masih ada ${n} antrean belum selesai! ` : '') + 'Tutup toko & simpan penjualan hari ini?')) return;
   state.days[state.current.date] = state.current;
   state.current = null;
   cart = []; save(); renderCart(); renderAll(); showTab('harian');
@@ -465,6 +493,26 @@ function closeShop() {
 function undoTxn(i) {
   if (!confirm('Hapus transaksi ini? (misal salah input)')) return;
   state.current.txns.splice(i, 1); save(); renderAll();
+}
+
+// ---------- Antrean ----------
+// transaksi lama tanpa nomor tidak dianggap antrean
+const waiting = () => state.current ? state.current.txns.filter(t => t.no && !t.done) : [];
+function setDone(no, done) { state.current.txns.find(t => t.no === no).done = done; save(); renderAll(); }
+function renderQueue() {
+  const q = waiting(), done = state.current ? state.current.txns.filter(t => t.done).reverse() : [];
+  $('queueCnt').textContent = q.length;
+  $('queueCnt').classList.toggle('hidden', !q.length);
+  const items = t => t.items.map(l => `<li><b>${l.qty}×</b><span>${esc(l.name)}${l.salsa ? `<small>Salsa ${esc(l.salsa)}</small>` : ''}</span></li>`).join('');
+  const open = $('antrean').querySelector('details')?.open;
+  $('antrean').innerHTML = `<h2>Antrean (${q.length})</h2>` +
+    (q.length ? `<div class="queue">${q.map((t, i) => `<article class="ticket${i ? '' : ' next'}">
+      <header><span class="no">${t.no}</span><span>${i ? '' : '<span class="tag">Berikutnya</span> '}${esc(t.time)}</span></header>
+      <ul>${items(t)}</ul><button class="btn go" onclick="setDone(${t.no},true)">✓ SELESAI</button></article>`).join('')}</div>`
+      : '<div class="closed"><div class="big">🙌</div><h2>Tidak ada antrean</h2></div>') +
+    (done.length ? `<details${open ? ' open' : ''}><summary>Sudah selesai (${done.length})</summary><div class="queue">${done.map(t => `<article class="ticket">
+      <header><span class="no">${t.no}</span><span>${esc(t.time)}</span></header>
+      <ul>${items(t)}</ul><button class="btn ghost" onclick="setDone(${t.no},false)">↩ Kembalikan ke antrean</button></article>`).join('')}</div></details>` : '');
 }
 
 // ---------- Laporan ----------
@@ -506,7 +554,7 @@ function renderDay() {
   if (!c) { $('dayReport').innerHTML = '<div class="closed"><div class="big">🔒</div><h2>Toko tutup</h2><p>Lihat hari sebelumnya di tab Recap atau Data.</p></div>'; return; }
   $('dayReport').innerHTML = `<h2>Penjualan ${fmtDate(c.date)}</h2>` + reportHTML(summarize([c])) +
     `<h2>Transaksi</h2><div class="tbl"><table><tr><th>Jam</th><th>Pesanan</th><th class="r">Total</th><th></th></tr>` +
-    (c.txns.map((t, i) => `<tr><td>${t.time}<br><span class="tag ${t.method}">${t.method.toUpperCase()}</span></td>
+    (c.txns.map((t, i) => `<tr><td>${t.no ? `<b>#${t.no}</b> ` : ''}${t.time}<br><span class="tag ${t.method}">${t.method.toUpperCase()}</span></td>
       <td>${t.items.map(l => `${l.qty}× ${esc(l.name)}${l.salsa ? ` <small>(${l.salsa})</small>` : ''}`).join('<br>')}${t.discount ? `<br><span class="tag">${esc(t.voucher)} −${rp(t.discount)}</span>` : ''}</td>
       <td class="r"><b>${rp(t.total)}</b></td><td class="r"><button class="btn ghost" style="padding:6px 10px;font-size:13px" onclick="undoTxn(${i})">Hapus</button></td></tr>`).reverse().join('')
       || '<tr><td colspan=4 class="empty">Belum ada transaksi</td></tr>') + '</table></div>';
@@ -562,7 +610,7 @@ function showTab(t) {
   $('cartbar').classList.toggle('hidden', t !== 'kasir' || !cart.length || !state.current);
   scrollTo(0, 0);
 }
-document.querySelector('nav').onclick = e => e.target.dataset.tab && showTab(e.target.dataset.tab);
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 
 function renderAll() {
   const c = state.current;
@@ -571,7 +619,7 @@ function renderAll() {
   $('closedBox').classList.toggle('hidden', !!c);
   $('posBox').classList.toggle('hidden', !c);
   $('openDate').value = today();
-  renderDay(); renderWeek(); renderHistory();
+  renderQueue(); renderDay(); renderWeek(); renderHistory();
 }
 
 // default week start = Monday of this week
