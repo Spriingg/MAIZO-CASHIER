@@ -96,6 +96,11 @@
   .vmsg { font-size:13px; font-weight:700; color:var(--red); }
   .vmsg.ok { color:var(--green); display:flex; justify-content:space-between; }
   input[type=number], input[type=date] { width:100%; padding:12px; font-size:20px; font-weight:700; border:2px solid var(--ink); border-radius:14px; background:#fff; }
+  #custName, .ticket textarea { width:100%; padding:10px 12px; font:inherit; font-size:16px; font-weight:600; border:2px solid var(--ink); border-radius:12px; background:#fff; color:inherit; }
+  #custName:placeholder-shown { border-color:var(--red); }
+  .ticket textarea { display:block; resize:vertical; field-sizing:content; margin-bottom:12px; border-style:dashed; }
+  .ticket .cust { flex:1; margin:0 10px; font-size:18px; overflow-wrap:anywhere; }
+  .ticket .note { margin:0 0 12px; white-space:pre-wrap; overflow-wrap:anywhere; font-weight:600; }
   .quick { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
   .quick button { flex:0 0 auto; padding:8px 12px; border:2px solid var(--ink); background:#fff; border-radius:999px; font-weight:700; font-size:13px; }
   .change { font-size:20px; font-weight:800; color:var(--green); min-height:1.2em; }
@@ -246,6 +251,7 @@
         <div class="cart-head"><h2>Pesanan</h2><button class="x" onclick="sheet(false)" aria-label="Tutup">×</button></div>
         <div id="cartLines"></div>
         <div class="seg" id="vouchers" role="group" aria-label="Voucher"></div>
+        <input type="text" id="custName" class="hidden" placeholder="Nama pelanggan (wajib)" aria-label="Nama pelanggan, wajib untuk voucher Natal" maxlength="60" autocomplete="off" autocapitalize="words">
         <div class="vmsg" id="vmsg" role="status"></div>
         <div class="total"><span>TOTAL</span><span id="total">Rp0</span></div>
         <div class="seg" id="seg">
@@ -403,6 +409,7 @@ function qty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); 
 function renderVoucher() {
   $('vouchers').innerHTML = [['', { label: 'Tanpa', ic: '' }], ...Object.entries(VOUCHERS)].map(([k, v]) =>
     `<button class="${k === voucher ? 'on' : ''}" aria-pressed="${k === voucher}" onclick="voucher='${k}';renderCart()">${v.ic} ${v.label}</button>`).join('');
+  $('custName').classList.toggle('hidden', voucher !== 'xmas');
   const h = hitung(cart, voucher);
   $('vmsg').className = 'vmsg' + (h.discount ? ' ok' : '');
   $('vmsg').innerHTML = h.discount ? `<span>Diskon ${VOUCHERS[voucher].label}</span><span>−${rp(h.discount)}</span>`
@@ -410,7 +417,7 @@ function renderVoucher() {
 }
 
 function renderCart() {
-  if (!cart.length) { voucher = ''; $('cash').value = ''; } // jangan terbawa ke pembeli berikutnya
+  if (!cart.length) { voucher = ''; $('cash').value = $('custName').value = ''; } // jangan terbawa ke pembeli berikutnya
   renderVoucher();
   $('cartLines').innerHTML = cart.length ? cart.map((l, i) => `
     <div class="line"><span class="n">${l.name}${l.salsa ? `<br><small>Salsa ${l.salsa}</small>` : ''}</span>
@@ -428,6 +435,7 @@ function renderCart() {
   renderMenu(); renderChange();
 }
 
+const nameMissing = () => voucher === 'xmas' && !$('custName').value.trim();
 function renderChange() {
   const t = cartTotal(), cash = +$('cash').value || 0;
   let ok = cart.length > 0;
@@ -437,9 +445,9 @@ function renderChange() {
     $('change').textContent = !cash ? '' : c < 0 ? `Kurang ${rp(-c)}` : `Kembalian ${rp(c)}`;
     ok = ok && cash >= t;
   }
-  $('payBtn').disabled = !ok;
+  $('payBtn').disabled = !ok || nameMissing();
 }
-$('cash').oninput = renderChange;
+$('cash').oninput = $('custName').oninput = renderChange;
 
 $('seg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -457,10 +465,10 @@ function sheet(open) {
 function pay() {
   const { total, discount, debs } = hitung(cart, voucher);
   const cash = method === 'cash' ? +$('cash').value : total;
-  if (!cart.length || cash < total) return;
+  if (!cart.length || cash < total || nameMissing()) return;
   const no = Math.max(0, ...state.current.txns.map(t => t.no || 0)) + 1; // mulai dari 1 lagi tiap hari
   state.current.txns.push({
-    no, done: false,
+    no, done: false, customer: voucher === 'xmas' ? $('custName').value.trim() : '',
     time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     items: cart, total, method, cash, change: cash - total,
     discount, debs, voucher: discount ? VOUCHERS[voucher].label : '',
@@ -499,25 +507,29 @@ function undoTxn(i) {
 // transaksi lama tanpa nomor tidak dianggap antrean
 const waiting = () => state.current ? state.current.txns.filter(t => t.no && !t.done) : [];
 function setDone(no, done) { state.current.txns.find(t => t.no === no).done = done; save(); renderAll(); }
+function setNote(no, v) { state.current.txns.find(t => t.no === no).note = v; save(); }
 function renderQueue() {
   const q = waiting(), done = state.current ? state.current.txns.filter(t => t.done).reverse() : [];
   $('queueCnt').textContent = q.length;
   $('queueCnt').classList.toggle('hidden', !q.length);
   const items = t => t.items.map(l => `<li><b>${l.qty}×</b><span>${esc(l.name)}${l.salsa ? `<small>Salsa ${esc(l.salsa)}</small>` : ''}</span></li>`).join('');
+  const cust = t => `<b class="cust">${esc(t.customer || '')}</b>`;
   const open = $('antrean').querySelector('details')?.open;
   $('antrean').innerHTML = `<h2>Antrean (${q.length})</h2>` +
     (q.length ? `<div class="queue">${q.map((t, i) => `<article class="ticket${i ? '' : ' next'}">
-      <header><span class="no">${t.no}</span><span>${i ? '' : '<span class="tag">Berikutnya</span> '}${esc(t.time)}</span></header>
-      <ul>${items(t)}</ul><button class="btn go" onclick="setDone(${t.no},true)">✓ SELESAI</button></article>`).join('')}</div>`
+      <header><span class="no">${t.no}</span>${cust(t)}<span>${i ? '' : '<span class="tag">Berikutnya</span> '}${esc(t.time)}</span></header>
+      <ul>${items(t)}</ul><textarea rows="2" placeholder="📝 Tambah catatan" aria-label="Catatan antrean ${t.no}" oninput="setNote(${t.no},this.value)">${esc(t.note || '')}</textarea>
+      <button class="btn go" onclick="setDone(${t.no},true)">✓ SELESAI</button></article>`).join('')}</div>`
       : '<div class="closed"><div class="big">🙌</div><h2>Tidak ada antrean</h2></div>') +
     (done.length ? `<details${open ? ' open' : ''}><summary>Sudah selesai (${done.length})</summary><div class="queue">${done.map(t => `<article class="ticket">
-      <header><span class="no">${t.no}</span><span>${esc(t.time)}</span></header>
-      <ul>${items(t)}</ul><button class="btn ghost" onclick="setDone(${t.no},false)">↩ Kembalikan ke antrean</button></article>`).join('')}</div></details>` : '');
+      <header><span class="no">${t.no}</span>${cust(t)}<span>${esc(t.time)}</span></header>
+      <ul>${items(t)}</ul>${t.note ? `<p class="note">📝 ${esc(t.note)}</p>` : ''}<button class="btn ghost" onclick="setDone(${t.no},false)">↩ Kembalikan ke antrean</button></article>`).join('')}</div></details>` : '');
 }
 
 // ---------- Laporan ----------
 function summarize(days) {
   const items = {}, salsas = {}, vouchers = {}; let total = 0, cash = 0, qris = 0, n = 0, discount = 0, debs = 0;
+  const names = days.flatMap(d => d.txns).filter(t => t.customer).map(t => t.customer);
   for (const d of days) for (const t of d.txns) {
     n++; total += t.total; t.method === 'cash' ? cash += t.total : qris += t.total;
     discount += t.discount || 0; debs += t.debs || 0; // transaksi lama belum punya field ini
@@ -528,7 +540,7 @@ function summarize(days) {
       if (l.salsa) salsas[l.salsa] = (salsas[l.salsa] || 0) + l.qty;
     }
   }
-  return { items, salsas, vouchers, cash, qris, n, discount, debs, net: total - debs };
+  return { items, salsas, vouchers, names, cash, qris, n, discount, debs, net: total - debs };
 }
 function reportHTML(s) {
   const list = Object.entries(s.items).sort((a, b) => b[1].qty - a[1].qty);
@@ -543,6 +555,7 @@ function reportHTML(s) {
     ${s.discount ? `<div class="stat"><span>🎟 Total diskon</span><b>${rp(s.discount)}</b></div>` : ''}</div>
     ${s.debs ? `<p>Cash + QRIS termasuk uang Deb's Ronde. Pendapatan MAIZO sudah dikurangi setoran itu.</p>` : ''}
     ${s.discount ? `<p>Voucher terpakai: ${Object.entries(s.vouchers).map(([k, v]) => `${esc(k)} <b>${v.n}×</b> (−${rp(v.sum)})`).join(' · ')}. Subtotal di tabel adalah harga sebelum diskon.</p>` : ''}
+    ${s.names.length ? `<p>🎄 Nama klaim voucher Natal (${s.names.length}): <b>${s.names.map(esc).join(', ')}</b></p>` : ''}
     <div class="tbl"><table><tr><th>Menu</th><th class="r">Terjual</th><th class="r">Subtotal</th></tr>${rows || '<tr><td colspan=3 class="empty">Belum ada penjualan</td></tr>'}</table></div>
     ${Object.keys(s.salsas).length ? `<div class="chips" style="margin-bottom:14px">${SALSAS.filter(([k]) => s.salsas[k]).map(([k, col]) =>
       `<span class="chip" style="background:${col}">Salsa ${k}: ${s.salsas[k]}</span>`).join('')}</div>` : ''}`;
@@ -555,7 +568,7 @@ function renderDay() {
   $('dayReport').innerHTML = `<h2>Penjualan ${fmtDate(c.date)}</h2>` + reportHTML(summarize([c])) +
     `<h2>Transaksi</h2><div class="tbl"><table><tr><th>Jam</th><th>Pesanan</th><th class="r">Total</th><th></th></tr>` +
     (c.txns.map((t, i) => `<tr><td>${t.no ? `<b>#${t.no}</b> ` : ''}${t.time}<br><span class="tag ${t.method}">${t.method.toUpperCase()}</span></td>
-      <td>${t.items.map(l => `${l.qty}× ${esc(l.name)}${l.salsa ? ` <small>(${l.salsa})</small>` : ''}`).join('<br>')}${t.discount ? `<br><span class="tag">${esc(t.voucher)} −${rp(t.discount)}</span>` : ''}</td>
+      <td>${t.customer ? `<b>${esc(t.customer)}</b><br>` : ''}${t.items.map(l => `${l.qty}× ${esc(l.name)}${l.salsa ? ` <small>(${l.salsa})</small>` : ''}`).join('<br>')}${t.discount ? `<br><span class="tag">${esc(t.voucher)} −${rp(t.discount)}</span>` : ''}</td>
       <td class="r"><b>${rp(t.total)}</b></td><td class="r"><button class="btn ghost" style="padding:6px 10px;font-size:13px" onclick="undoTxn(${i})">Hapus</button></td></tr>`).reverse().join('')
       || '<tr><td colspan=4 class="empty">Belum ada transaksi</td></tr>') + '</table></div>';
 }
