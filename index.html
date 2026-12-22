@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d63f26">
 <title>Kasir MAIZO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
   :root {
     --red:#d63f26; --red-d:#b5321c; --cream:#f5e9d0; --cream-d:#ead9b5; --yellow:#e8a524;
@@ -34,7 +37,7 @@
 
   /* ---------- POS layout ---------- */
   .pos { display:grid; gap:14px; }
-  .cats { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; position:sticky; top:calc(var(--hdr) + 6px); z-index:10; }
+  .cats { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; position:sticky; top:calc(var(--hdr) + 6px); z-index:10; }
   .cats button { border:2px solid var(--ink); background:var(--white); border-radius:14px; padding:8px 2px; font-weight:800; font-size:12px;
     display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:0 3px 0 var(--ink); text-transform:uppercase; letter-spacing:.3px; }
   .cats button .ic { font-size:24px; line-height:1; }
@@ -62,12 +65,13 @@
   .opt:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
   .opt b { font-size:17px; line-height:1.2; }
   .opt em { font-style:normal; font-weight:800; color:var(--red); font-size:16px; }
+  .opt small { display:block; font-size:11px; font-weight:600; color:#7a6a55; margin-top:3px; }
   .opt .badge { position:absolute; top:-10px; right:-8px; background:var(--red); color:#fff; border:2px solid var(--ink); min-width:30px; height:30px;
     border-radius:999px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 6px; }
   .opt.star::before { content:"★ Favorit"; position:absolute; top:6px; left:8px; font-size:10px; font-weight:800; color:var(--yellow); }
 
   /* ---------- Cart ---------- */
-  .cart { background:var(--white); border:2px solid var(--ink); border-radius:20px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .cart { background:var(--white); border:2px solid var(--ink); border-radius:20px; padding:14px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
   .cart-head { display:flex; align-items:center; justify-content:space-between; }
   .cart-head h2 { margin:0; }
   .x { border:0; background:transparent; font-size:26px; line-height:1; padding:4px 8px; }
@@ -86,6 +90,10 @@
   .seg { display:grid; grid-template-columns:1fr 1fr; background:var(--cream); border:2px solid var(--ink); border-radius:14px; padding:3px; gap:3px; }
   .seg button { border:0; border-radius:10px; padding:10px; font-weight:800; background:transparent; }
   .seg button.on { background:var(--ink); color:var(--cream); }
+  #vouchers { grid-template-columns:auto 1fr 1fr; }
+  #vouchers button { padding:9px 6px; font-size:13px; }
+  .vmsg { font-size:13px; font-weight:700; color:var(--red); }
+  .vmsg.ok { color:var(--green); display:flex; justify-content:space-between; }
   input[type=number], input[type=date] { width:100%; padding:12px; font-size:20px; font-weight:700; border:2px solid var(--ink); border-radius:14px; background:#fff; }
   .quick { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
   .quick button { flex:0 0 auto; padding:8px 12px; border:2px solid var(--ink); background:#fff; border-radius:999px; font-weight:700; font-size:13px; }
@@ -114,6 +122,8 @@
     nav { width:100%; margin:0; display:grid; grid-template-columns:repeat(4, 1fr); background:var(--red-d); border-radius:999px; padding:3px; }
     nav button { padding:7px 4px; }
     .opt { min-height:120px; }
+    .cats { grid-template-columns:repeat(3, 1fr); }
+    .cats button { flex-direction:row; justify-content:center; gap:6px; }
     .cart { position:fixed; left:0; right:0; bottom:0; z-index:40; max-height:88dvh; border-radius:24px 24px 0 0; border-bottom:0;
       padding-bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .25s ease; }
     .cart.open { transform:none; }
@@ -140,7 +150,7 @@
     .opts { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; margin-top:8px; }
     .opt { min-height:70px; padding:10px 6px; }
     .opt.star::before { content:"★"; font-size:14px; top:4px; left:6px; }
-    .cart { padding:10px; gap:6px; overflow-y:auto; }
+    .cart { padding:10px; gap:6px; }
     #cartLines { flex:none; overflow:visible; min-height:0; }
     .line .n { font-size:13px; }
     .stepper button { width:26px; height:26px; }
@@ -215,6 +225,8 @@
       <div class="cart" id="cart">
         <div class="cart-head"><h2>Pesanan</h2><button class="x" onclick="sheet(false)" aria-label="Tutup">×</button></div>
         <div id="cartLines"></div>
+        <div class="seg" id="vouchers" role="group" aria-label="Voucher"></div>
+        <div class="vmsg" id="vmsg" role="status"></div>
         <div class="total"><span>TOTAL</span><span id="total">Rp0</span></div>
         <div class="seg" id="seg">
           <button data-m="cash" class="on">💵 Cash</button>
@@ -256,6 +268,8 @@
   <section id="data" class="hidden">
     <h2>Riwayat Hari</h2>
     <div id="history"></div>
+    <h2>Mode Offline</h2>
+    <p id="offline">Belum aktif. Mode offline hanya jalan kalau dibuka lewat link https, bukan file langsung.</p>
     <h2>Backup</h2>
     <p>Data tersimpan otomatis di browser ini. Download backup rutin (misal tiap tutup toko) supaya aman kalau browser dibersihkan.</p>
     <div class="row">
@@ -287,21 +301,56 @@ const CATS = [
   { id:'extra', label:'Extra', ic:'➕', sub:'Stack it up!', salsa:false, items:[
     ['Extra Beef',5000,'Extra Beef',1], ['Extra Chicken',4000,'Extra Chicken',1],
     ['Creamy Scrambled Egg',2500,'Scrambled Egg'], ['Melted Mozzarella',4000,'Mozzarella']] },
+  { id:'promo', label:'Promo', ic:'🎁', sub:"Bundling x Deb's Ronde & gift IG", salsa:true, items:[
+    ["Deb's Ronde Basah",18000,"Ronde Basah<small>Deb's Ronde</small>"], ["Deb's Angsle",17000,"Angsle<small>Deb's Ronde</small>"],
+    ['Free Mini Nacho',0,'Mini Nacho<small>Cek dulu: follow + repost story IG</small>']] },
 ];
+const VOUCHERS = { xmas: { label:'Natal 25%', ic:'🎄', pct:25 }, debs: { label:"x Deb's 20%", ic:'🍵', pct:20 } };
+const DEBS_SET = [['Ronde Basah', /^Deb's Ronde/], ['Angsle', /^Deb's Angsle/], ['Taco', /^Taco/], ['Burrito', /^Burrito/]];
 const SALSAS = [['Roja','var(--red)'], ['Corn','var(--yellow)'], ['Verde','var(--green)']];
 const needsSalsa = name => /Taco|Burrito|Nacho/.test(name);
 const KEY = 'maizo-kasir-v1';
 
 // state: { current: {date, txns:[]} | null, days: { 'YYYY-MM-DD': {date, txns:[]} } }
 let state = JSON.parse(localStorage.getItem(KEY) || 'null') || { current: null, days: {} };
-let cart = [], method = 'cash', salsa = 'Roja', cat = 'taco';
+let cart = [], method = 'cash', salsa = 'Roja', cat = 'taco', voucher = '';
 
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD local time
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cartTotal = () => cart.reduce((s, l) => s + l.price * l.qty, 0);
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+// debs = uang milik Deb's Ronde di dalam total (setelah diskon bagian mereka)
+function hitung(cart, voucher) {
+  const sums = re => cart.filter(l => re.test(l.name)).map(l => l.price * l.qty);
+  const off = n => Math.ceil(n * VOUCHERS[voucher].pct / 10000) * 100; // ke atas per Rp100, supaya bisa dibayar cash
+  const gross = sum(sums(/./));
+  let debs = sum(sums(/^Deb's/)), discount = 0, missing = [];
+  if (voucher === 'xmas') discount = off(gross - debs);
+  if (voucher === 'debs') {
+    missing = DEBS_SET.filter(([, re]) => !sums(re).length).map(([n]) => n);
+    if (!missing.length) { // paket lengkap: seluruh total didiskon, tiap pihak menanggung 20% produknya
+      const debsOff = off(debs);
+      discount = debsOff + off(gross - debs);
+      debs -= debsOff;
+    }
+  }
+  return { gross, discount, total: gross - discount, debs, missing };
+}
+{ // self-check hitungan voucher, gagal = error di console
+  const L = (name, price, qty = 1) => ({ name, price, qty });
+  const set = [L("Deb's Ronde Basah", 18000), L("Deb's Angsle", 17000), L('Taco Beef', 28000), L('Burrito Chicken', 25000)];
+  const cek = (c, v, total, debs) => { const h = hitung(c, v); console.assert(h.total === total && h.debs === debs, 'hitung salah', v, h); };
+  cek(set, '', 88000, 35000);
+  cek(set, 'debs', 70400, 28000);
+  cek(set.slice(1), 'debs', 70000, 17000);                         // tidak lengkap: tanpa diskon
+  cek([...set, L('Taco Chicken', 25000), L('Extra Beef', 5000)], 'debs', 94400, 28000); // tambahan ikut didiskon
+  cek(set, 'xmas', 74700, 35000);                                  // produk Deb's tidak kena voucher Natal
+  cek([L('Creamy Scrambled Egg', 2500)], 'xmas', 1800, 0);
+}
+const cartTotal = () => hitung(cart, voucher).total;
 const cartCount = () => cart.reduce((s, l) => s + l.qty, 0);
 const inCart = name => cart.filter(l => l.name === name).reduce((s, l) => s + l.qty, 0);
 
@@ -311,10 +360,10 @@ function renderMenu() {
   const c = CATS.find(x => x.id === cat);
   $('panel').innerHTML = `
     <div class="panel-title"><span class="ic">${c.ic}</span><div><h3>${c.label.toUpperCase()}</h3><small>${c.sub}</small></div></div>
-    ${c.salsa ? `<div class="salsa"><span>Salsa${c.id === 'corn' ? ' (untuk bundling)' : ''}</span>${SALSAS.map(([s, col]) =>
+    ${c.salsa ? `<div class="salsa"><span>Salsa${{ corn: ' (untuk bundling)', promo: ' (untuk Mini Nacho)' }[c.id] || ''}</span>${SALSAS.map(([s, col]) =>
       `<button data-s="${s}" class="${s === salsa ? 'on' : ''}" onclick="salsa='${s}';renderMenu()"><i style="background:${col}"></i>${s}</button>`).join('')}</div>` : ''}
     <div class="opts">${c.items.map(([n, p, lbl, fav], i) => { const q = inCart(n);
-      return `<button class="opt${fav ? ' star' : ''}" onclick="add('${c.id}',${i})">${q ? `<span class="badge">${q}</span>` : ''}<b>${lbl}</b><em>${rp(p)}</em></button>`; }).join('')}</div>`;
+      return `<button class="opt${fav ? ' star' : ''}" onclick="add('${c.id}',${i})">${q ? `<span class="badge">${q}</span>` : ''}<b>${lbl}</b><em>${p ? rp(p) : 'GRATIS'}</em></button>`; }).join('')}</div>`;
 }
 
 function add(catId, i) {
@@ -327,11 +376,22 @@ function add(catId, i) {
 }
 function qty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart(); }
 
+function renderVoucher() {
+  $('vouchers').innerHTML = [['', { label: 'Tanpa', ic: '' }], ...Object.entries(VOUCHERS)].map(([k, v]) =>
+    `<button class="${k === voucher ? 'on' : ''}" aria-pressed="${k === voucher}" onclick="voucher='${k}';renderCart()">${v.ic} ${v.label}</button>`).join('');
+  const h = hitung(cart, voucher);
+  $('vmsg').className = 'vmsg' + (h.discount ? ' ok' : '');
+  $('vmsg').innerHTML = h.discount ? `<span>Diskon ${VOUCHERS[voucher].label}</span><span>−${rp(h.discount)}</span>`
+    : h.missing.length ? `Belum dapat diskon, kurang: ${h.missing.join(', ')}` : '';
+}
+
 function renderCart() {
+  if (!cart.length) { voucher = ''; $('cash').value = ''; } // jangan terbawa ke pembeli berikutnya
+  renderVoucher();
   $('cartLines').innerHTML = cart.length ? cart.map((l, i) => `
     <div class="line"><span class="n">${l.name}${l.salsa ? `<br><small>Salsa ${l.salsa}</small>` : ''}</span>
     <span class="stepper"><button onclick="qty(${i},-1)">−</button><b>${l.qty}</b><button onclick="qty(${i},1)">+</button></span>
-    <span class="s">${rp(l.price * l.qty)}</span></div>`).join('') : '<div class="empty">🛒<br>Belum ada pesanan</div>';
+    <span class="s">${l.price ? rp(l.price * l.qty) : 'GRATIS'}</span></div>`).join('') : '<div class="empty">🛒<br>Belum ada pesanan</div>';
   const t = cartTotal();
   $('total').textContent = rp(t);
   $('barCnt').textContent = cartCount();
@@ -371,17 +431,19 @@ function sheet(open) {
 }
 
 function pay() {
-  const total = cartTotal();
+  const { total, discount, debs } = hitung(cart, voucher);
   const cash = method === 'cash' ? +$('cash').value : total;
   if (!cart.length || cash < total) return;
   state.current.txns.push({
     time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     items: cart, total, method, cash, change: cash - total,
+    discount, debs, voucher: discount ? VOUCHERS[voucher].label : '',
   });
   save();
   $('doneMsg').textContent = method === 'cash' ? `Total ${rp(total)} · Diterima ${rp(cash)}` : `${rp(total)} via QRIS`;
   $('doneAmt').textContent = method === 'cash' ? `Kembalian ${rp(cash - total)}` : 'Tanpa kembalian';
-  cart = []; $('cash').value = '';
+  if (discount) $('doneMsg').textContent += ` · Hemat ${rp(discount)}`;
+  cart = [];
   renderCart(); renderAll();
   $('done').showModal();
 }
@@ -407,26 +469,32 @@ function undoTxn(i) {
 
 // ---------- Laporan ----------
 function summarize(days) {
-  const items = {}, salsas = {}; let total = 0, cash = 0, qris = 0, n = 0;
+  const items = {}, salsas = {}, vouchers = {}; let total = 0, cash = 0, qris = 0, n = 0, discount = 0, debs = 0;
   for (const d of days) for (const t of d.txns) {
     n++; total += t.total; t.method === 'cash' ? cash += t.total : qris += t.total;
+    discount += t.discount || 0; debs += t.debs || 0; // transaksi lama belum punya field ini
+    if (t.voucher) { const v = vouchers[t.voucher] ||= { n: 0, sum: 0 }; v.n++; v.sum += t.discount; }
     for (const l of t.items) {
       items[l.name] = items[l.name] || { qty: 0, sum: 0 };
       items[l.name].qty += l.qty; items[l.name].sum += l.qty * l.price;
       if (l.salsa) salsas[l.salsa] = (salsas[l.salsa] || 0) + l.qty;
     }
   }
-  return { items, salsas, total, cash, qris, n };
+  return { items, salsas, vouchers, cash, qris, n, discount, debs, net: total - debs };
 }
 function reportHTML(s) {
   const list = Object.entries(s.items).sort((a, b) => b[1].qty - a[1].qty);
   const max = list[0]?.[1].qty || 1;
   const rows = list.map(([k, v]) => `<tr><td>${esc(k)}<div class="bar" style="width:${v.qty / max * 100}%"></div></td><td class="r"><b>${v.qty}</b></td><td class="r">${rp(v.sum)}</td></tr>`).join('');
   return `<div class="stats">
-    <div class="stat main"><span>Pendapatan</span><b>${rp(s.total)}</b></div>
+    <div class="stat main"><span>Pendapatan MAIZO</span><b>${rp(s.net)}</b></div>
     <div class="stat"><span>💵 Cash</span><b>${rp(s.cash)}</b></div>
     <div class="stat"><span>📱 QRIS</span><b>${rp(s.qris)}</b></div>
-    <div class="stat"><span>Transaksi</span><b>${s.n}</b></div></div>
+    <div class="stat"><span>Transaksi</span><b>${s.n}</b></div>
+    ${s.debs ? `<div class="stat"><span>🍵 Setor ke Deb's</span><b>${rp(s.debs)}</b></div>` : ''}
+    ${s.discount ? `<div class="stat"><span>🎟 Total diskon</span><b>${rp(s.discount)}</b></div>` : ''}</div>
+    ${s.debs ? `<p>Cash + QRIS termasuk uang Deb's Ronde. Pendapatan MAIZO sudah dikurangi setoran itu.</p>` : ''}
+    ${s.discount ? `<p>Voucher terpakai: ${Object.entries(s.vouchers).map(([k, v]) => `${esc(k)} <b>${v.n}×</b> (−${rp(v.sum)})`).join(' · ')}. Subtotal di tabel adalah harga sebelum diskon.</p>` : ''}
     <div class="tbl"><table><tr><th>Menu</th><th class="r">Terjual</th><th class="r">Subtotal</th></tr>${rows || '<tr><td colspan=3 class="empty">Belum ada penjualan</td></tr>'}</table></div>
     ${Object.keys(s.salsas).length ? `<div class="chips" style="margin-bottom:14px">${SALSAS.filter(([k]) => s.salsas[k]).map(([k, col]) =>
       `<span class="chip" style="background:${col}">Salsa ${k}: ${s.salsas[k]}</span>`).join('')}</div>` : ''}`;
@@ -439,7 +507,7 @@ function renderDay() {
   $('dayReport').innerHTML = `<h2>Penjualan ${fmtDate(c.date)}</h2>` + reportHTML(summarize([c])) +
     `<h2>Transaksi</h2><div class="tbl"><table><tr><th>Jam</th><th>Pesanan</th><th class="r">Total</th><th></th></tr>` +
     (c.txns.map((t, i) => `<tr><td>${t.time}<br><span class="tag ${t.method}">${t.method.toUpperCase()}</span></td>
-      <td>${t.items.map(l => `${l.qty}× ${esc(l.name)}${l.salsa ? ` <small>(${l.salsa})</small>` : ''}`).join('<br>')}</td>
+      <td>${t.items.map(l => `${l.qty}× ${esc(l.name)}${l.salsa ? ` <small>(${l.salsa})</small>` : ''}`).join('<br>')}${t.discount ? `<br><span class="tag">${esc(t.voucher)} −${rp(t.discount)}</span>` : ''}</td>
       <td class="r"><b>${rp(t.total)}</b></td><td class="r"><button class="btn ghost" style="padding:6px 10px;font-size:13px" onclick="undoTxn(${i})">Hapus</button></td></tr>`).reverse().join('')
       || '<tr><td colspan=4 class="empty">Belum ada transaksi</td></tr>') + '</table></div>';
 }
@@ -457,7 +525,7 @@ function renderWeek() {
   const dates = [...Array(7)].map((_, i) => { const d = new Date(start + 'T00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString('sv'); });
   const days = allDays().filter(d => dates.includes(d.date));
   const perDay = dates.map(dt => { const d = days.find(x => x.date === dt); const s = summarize(d ? [d] : []);
-    return `<tr><td>${fmtDate(dt, { weekday: 'long', day: 'numeric', month: 'short' })}</td><td class="r">${d ? s.n : '-'}</td><td class="r">${d ? `<b>${rp(s.total)}</b>` : '<span class="tag">tutup</span>'}</td></tr>`; }).join('');
+    return `<tr><td>${fmtDate(dt, { weekday: 'long', day: 'numeric', month: 'short' })}</td><td class="r">${d ? s.n : '-'}</td><td class="r">${d ? `<b>${rp(s.net)}</b>` : '<span class="tag">tutup</span>'}</td></tr>`; }).join('');
   $('weekReport').innerHTML = `<p style="font-weight:700">${fmtDate(dates[0], { day: 'numeric', month: 'short' })} – ${fmtDate(dates[6], { day: 'numeric', month: 'short', year: 'numeric' })}</p>` +
     reportHTML(summarize(days)) +
     `<h2>Per Hari</h2><div class="tbl"><table><tr><th>Hari</th><th class="r">Transaksi</th><th class="r">Pendapatan</th></tr>${perDay}</table></div>`;
@@ -467,7 +535,7 @@ $('weekStart').onchange = renderWeek;
 function renderHistory() {
   const days = allDays().sort((a, b) => b.date.localeCompare(a.date));
   $('history').innerHTML = days.length ? `<div class="tbl"><table><tr><th>Tanggal</th><th class="r">Transaksi</th><th class="r">Pendapatan</th></tr>` +
-    days.map(d => { const s = summarize([d]); return `<tr><td>${fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${d === state.current ? ' <span class="tag">buka</span>' : ''}</td><td class="r">${s.n}</td><td class="r"><b>${rp(s.total)}</b></td></tr>`; }).join('') + '</table></div>'
+    days.map(d => { const s = summarize([d]); return `<tr><td>${fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${d === state.current ? ' <span class="tag">buka</span>' : ''}</td><td class="r">${s.n}</td><td class="r"><b>${rp(s.net)}</b></td></tr>`; }).join('') + '</table></div>'
     : '<p class="empty">Belum ada data</p>';
 }
 
@@ -498,7 +566,7 @@ document.querySelector('nav').onclick = e => e.target.dataset.tab && showTab(e.t
 
 function renderAll() {
   const c = state.current;
-  $('status').textContent = c ? `BUKA · ${rp(summarize([c]).total)}` : 'TUTUP';
+  $('status').textContent = c ? `BUKA · ${rp(summarize([c]).net)}` : 'TUTUP';
   $('status').classList.toggle('open', !!c);
   $('closedBox').classList.toggle('hidden', !!c);
   $('posBox').classList.toggle('hidden', !c);
@@ -510,6 +578,12 @@ function renderAll() {
 const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
 $('weekStart').value = m.toLocaleDateString('sv');
 renderAll(); renderCart();
+
+navigator.storage?.persist?.(); // minta browser tidak menghapus data penjualan otomatis
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(e => { $('offline').textContent = 'Mode offline gagal aktif: ' + e.message; });
+  navigator.serviceWorker.ready.then(() => { $('offline').textContent = '✅ Siap dipakai tanpa internet di HP ini.'; });
+}
 </script>
 </body>
 </html>
