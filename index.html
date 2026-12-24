@@ -336,7 +336,8 @@ const CATS = [
     ['Free Mini Nacho',0,'Mini Nacho<small>Cek dulu: follow + repost story IG</small>']] },
 ];
 const VOUCHERS = { xmas: { label:'Natal 25%', ic:'🎄', pct:25 }, debs: { label:"x Deb's 20%", ic:'🍵', pct:20 } };
-const DEBS_SET = [['Ronde Basah', /^Deb's Ronde/], ['Angsle', /^Deb's Angsle/], ['Taco', /^Taco/], ['Burrito', /^Burrito/]];
+// syarat paket: [nama, pola, jumlah minimal]; 2 produk Deb's bebas campur (2 ronde, 2 angsle, atau 1-1)
+const DEBS_SET = [["Ronde/Angsle", /^Deb's/, 2], ['Taco', /^Taco/, 1], ['Burrito', /^Burrito/, 1]];
 const SALSAS = [['Roja','var(--red)'], ['Corn','var(--yellow)'], ['Verde','var(--green)']];
 const needsSalsa = name => /Taco|Burrito|Nacho/.test(name);
 const KEY = 'maizo-kasir-v1';
@@ -360,7 +361,8 @@ function hitung(cart, voucher) {
   let debs = sum(sums(/^Deb's/)), discount = 0, missing = [];
   if (voucher === 'xmas') discount = off(gross - debs);
   if (voucher === 'debs') {
-    missing = DEBS_SET.filter(([, re]) => !sums(re).length).map(([n]) => n);
+    missing = DEBS_SET.map(([n, re, min]) => [n, min - sum(cart.filter(l => re.test(l.name)).map(l => l.qty))])
+      .filter(([, kurang]) => kurang > 0).map(([n, kurang]) => `${kurang} ${n}`);
     if (!missing.length) { // paket lengkap: seluruh total didiskon, tiap pihak menanggung 20% produknya
       const debsOff = off(debs);
       discount = debsOff + off(gross - debs);
@@ -375,6 +377,8 @@ function hitung(cart, voucher) {
   const cek = (c, v, total, debs) => { const h = hitung(c, v); console.assert(h.total === total && h.debs === debs, 'hitung salah', v, h); };
   cek(set, '', 88000, 35000);
   cek(set, 'debs', 70400, 28000);
+  cek([L("Deb's Ronde Basah", 18000, 2), ...set.slice(2)], 'debs', 71200, 28800); // 2 ronde
+  cek([L("Deb's Angsle", 17000, 2), ...set.slice(2)], 'debs', 69600, 27200);      // 2 angsle
   cek(set.slice(1), 'debs', 70000, 17000);                         // tidak lengkap: tanpa diskon
   cek([...set, L('Taco Chicken', 25000), L('Extra Beef', 5000)], 'debs', 94400, 28000); // tambahan ikut didiskon
   cek(set, 'xmas', 74700, 35000);                                  // produk Deb's tidak kena voucher Natal
