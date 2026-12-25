@@ -38,7 +38,7 @@
 
   /* ---------- POS layout ---------- */
   .pos { display:grid; gap:14px; }
-  .cats { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; position:sticky; top:calc(var(--hdr) + 6px); z-index:10; }
+  .cats { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; position:sticky; top:calc(var(--hdr) + 6px); z-index:10; }
   .cats button { border:2px solid var(--ink); background:var(--white); border-radius:14px; padding:8px 2px; font-weight:800; font-size:12px;
     display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:0 3px 0 var(--ink); text-transform:uppercase; letter-spacing:.3px; }
   .cats button .ic { font-size:24px; line-height:1; }
@@ -128,8 +128,8 @@
     nav { width:100%; margin:0; display:grid; grid-template-columns:repeat(5, auto); background:var(--red-d); border-radius:999px; padding:3px; }
     nav button { padding:7px 4px; font-size:13px; }
     .opt { min-height:120px; }
-    .cats { grid-template-columns:repeat(3, 1fr); }
-    .cats button { flex-direction:row; justify-content:center; gap:6px; }
+    .cats { grid-template-columns:repeat(4, 1fr); }
+    .cats button { padding:6px 2px; }
     .cart { position:fixed; left:0; right:0; bottom:0; z-index:40; max-height:88dvh; border-radius:24px 24px 0 0; border-bottom:0;
       padding-bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .25s ease; }
     .cart.open { transform:none; }
@@ -148,6 +148,7 @@
     .logo { font-size:22px; }
     nav button { padding:6px 10px; font-size:13px; }
     main { padding:8px; }
+    .cats { grid-template-columns:repeat(4, 1fr); }
     .cats button { flex-direction:row; justify-content:center; padding:6px 2px; font-size:11px; gap:4px; }
     .cats button .ic { font-size:18px; }
     .panel { padding:10px; margin-top:8px; }
@@ -328,6 +329,9 @@ const CATS = [
     ['Bundle Corn Ribs + Beef Taco',40000,'+ Beef Taco',1],
     ['Bundle Corn Ribs + Beef Burrito',40000,'+ Beef Burrito',1],
     ['Bundle Corn Ribs + Beef Nacho',38000,'+ Beef Nacho']] },
+  { id:'fries', label:'Fries', ic:'🍟', sub:'Biasa atau loaded', salsa:false, items:[
+    ['French Fries',12000,'French Fries'],
+    ['Loaded Fries Chicken',15000,'Loaded Chicken'], ['Loaded Fries Beef',15000,'Loaded Beef']] },
   { id:'extra', label:'Extra', ic:'➕', sub:'Stack it up!', salsa:false, items:[
     ['Extra Beef',5000,'Extra Beef',1], ['Extra Chicken',4000,'Extra Chicken',1],
     ['Creamy Scrambled Egg',2500,'Scrambled Egg'], ['Melted Mozzarella',4000,'Mozzarella']] },
